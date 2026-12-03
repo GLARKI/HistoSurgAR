@@ -1,0 +1,14 @@
+{
+  "name": "HistoSurg AR",
+  "short_name": "HistoSurg AR",
+  "description": "A brain on your table, your phone is the pCLE probe. Scripted concept mock-up.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

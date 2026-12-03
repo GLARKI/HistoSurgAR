@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>HistoSurg AR · a brain on your table, your phone is the probe</title>
+<meta name="description" content="Phone demo for HistoSurg: a 3D brain fixed in space, the phone is the pCLE probe, and a blur-aware classifier read-out that knows when it does not know. Scripted mock-up.">
+<meta name="theme-color" content="#070818">
+<meta property="og:title" content="HistoSurg AR">
+<meta property="og:description" content="A brain on your table. Your phone is the pCLE probe. Scripted mock-up for the Hamlyn Winter School 2026.">
+<meta property="og:image" content="https://glarki.github.io/HistoSurgAR/assets/og.jpg">
+<meta property="og:url" content="https://glarki.github.io/HistoSurgAR/">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HistoSurg AR">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three-mesh-bvh": "./vendor/three-mesh-bvh.module.js" } }
+</script>
+</head>
+<body data-state="loading" data-layout="land" data-mode="none">
+
+<video id="cam" playsinline muted autoplay></video>
+<div id="backdrop"></div>
+<canvas id="gl"></canvas>
+
+<div id="app">
+  <!-- free area: the 3D view -->
+  <div id="view">
+    <div id="topbar">
+      <div class="brand"><img src="assets/icon-192.png" alt=""><b>HistoSurg</b><i>AR</i></div>
+      <div id="tasks">
+        <span class="task" id="task-biopsy"><i></i>Biopsy site</span>
+        <span class="task" id="task-margin"><i></i>Margin <b id="margin-pct">0%</b></span>
+      </div>
+      <div class="tools">
+        <button id="btn-fl" class="pill" aria-pressed="false" title="Switch between white light and 5-ALA fluorescence">5-ALA</button>
+        <button id="btn-menu" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </div>
+    </div>
+    <div id="reticle" data-cls="none"><i class="dwell"></i><i class="ring"></i><i class="dot"></i></div>
+    <div id="ret-tag"></div>
+    <div id="toast" role="status"></div>
+    <div id="hint"></div>
+  </div>
+
+  <!-- read-out -->
+  <aside id="panel" data-cls="none" data-focus="none">
+    <div class="pcle-wrap">
+      <canvas id="pcle" width="240" height="240" aria-label="pCLE image"></canvas>
+      <span class="pcle-cap">pCLE · <b id="pcle-state">no contact</b></span>
+    </div>
+    <div class="read">
+      <div class="cls"><span id="cls-name">–</span><span id="cls-conf"></span></div>
+      <div class="sub" id="cls-sub">Aim the beam at the brain</div>
+    </div>
+    <div class="bars" aria-label="Class probabilities">
+      <div class="bar" data-k="tumour"><label>Tumour</label><span><i></i></span><output>–</output></div>
+      <div class="bar" data-k="healthy"><label>Healthy</label><span><i></i></span><output>–</output></div>
+      <div class="bar" data-k="necrosis"><label>Necrosis</label><span><i></i></span><output>–</output></div>
+    </div>
+    <div class="dist">
+      <div class="dist-head"><span>Probe distance</span><b id="dist-um">–</b></div>
+      <div class="dist-track"><i class="zone"></i><i class="mark" id="dist-mark"></i></div>
+      <div class="dist-foot"><span>in focus</span><span>out of focus</span></div>
+    </div>
+    <button id="trigger" aria-label="Hold to touch the tissue"><span class="t1">HOLD</span><span class="t2">touch tissue</span></button>
+  </aside>
+
+  <!-- menu -->
+  <div id="sheet" hidden>
+    <div class="sheet-card">
+      <button data-act="recentre"><b id="lbl-recentre">Re-centre</b><span id="sub-recentre">Face the lesion again</span></button>
+      <button data-act="clear"><b>Clear map</b><span>Remove paint and pins</span></button>
+      <button data-act="model" id="act-model"><b>Model: blur-aware</b><span>Tap to compare with a contact-only model</span></button>
+      <button data-act="truth" id="act-truth"><b>Show ground truth</b><span>Reveal the true tumour extent</span></button>
+      <button data-act="demo" id="act-demo"><b>Auto demo</b><span>Let the page do the scan</span></button>
+      <button data-act="about"><b>About</b><span>What is real, what is scripted</span></button>
+      <button data-act="exit"><b>Exit</b><span>Back to the start screen</span></button>
+      <button data-act="close" class="close">Close</button>
+    </div>
+  </div>
+
+  <!-- start screen -->
+  <section id="intro">
+    <div class="intro-card">
+      <img class="logo" src="assets/icon-192.png" alt="">
+      <h1>HistoSurg <em>AR</em></h1>
+      <p class="lead">A brain floats in front of you.<br>Your phone is the pCLE probe.</p>
+      <ol class="steps">
+        <li><span><b>Aim</b> the beam at the brain and walk around it.</span></li>
+        <li><span><b>Move closer</b>, or hold the button: the image comes into focus.</span></li>
+        <li><span><b>Find</b> viable tumour for the biopsy and <b>trace</b> the margin.</span></li>
+      </ol>
+      <div class="cta">
+        <button id="btn-start" class="primary" disabled>Loading brain…</button>
+        <button id="btn-3d" class="ghost" disabled>3D only, no camera</button>
+      </div>
+      <p class="mode-note" id="mode-note"></p>
+      <p class="fine">Scripted mock-up, no patient data. Hamlyn Winter School 2026, Group 3. <a href="#" id="link-about">About</a> · <a href="https://glarki.github.io/HistoSurg/">Microscope demo</a></p>
+    </div>
+  </section>
+
+  <!-- desktop gate -->
+  <section id="gate" hidden>
+    <div class="intro-card">
+      <img class="logo" src="assets/icon-192.png" alt="">
+      <h1>HistoSurg <em>AR</em></h1>
+      <p class="lead">This demo is made for phones.</p>
+      <img class="qr" src="assets/qr.png" alt="QR code to glarki.github.io/HistoSurgAR">
+      <p class="url">glarki.github.io/HistoSurgAR</p>
+      <div class="cta"><button id="btn-preview" class="ghost">Preview on this screen</button></div>
+      <p class="fine">Scan with an iPhone or Android phone. <a href="https://glarki.github.io/HistoSurg/">Microscope demo for laptops</a></p>
+    </div>
+  </section>
+
+  <dialog id="about">
+    <h2>HistoSurg AR</h2>
+    <p>Probe-based confocal laser endomicroscopy (pCLE) shows tissue at cell level during surgery, but the image is only sharp when the probe touches the tissue. HistoSurg is our idea of a classifier that stays honest when the probe is not in focus: it lowers its confidence and asks the surgeon to move closer.</p>
+    <h3>How to use</h3>
+    <ul>
+      <li>The beam from your phone is the pCLE fibre. Aim it at the brain.</li>
+      <li>Move the phone closer, or hold the button, to bring the tissue into focus.</li>
+      <li>Hold still on viable tumour to mark a biopsy site. Sweep along the edge to map the margin.</li>
+      <li><b>5-ALA</b> switches to fluorescence: the glow covers less than the tumour.</li>
+    </ul>
+    <h3>What is real</h3>
+    <ul>
+      <li>The pCLE frames: ex-vivo pig brain at measured probe distances, from the pCLE Regression Dataset (Xu et al., MICCAI 2022, CC BY 4.0).</li>
+      <li>The brain surface: FreeSurfer fsaverage, an average of healthy adults.</li>
+    </ul>
+    <h3>What is scripted</h3>
+    <ul>
+      <li>The lesion, its position, the necrosis and the margin are invented.</li>
+      <li>Tissue classes, percentages and the fluorescence are scripted. No classifier runs in this page, and the pig-brain frames are healthy tissue that only stands in for the three classes.</li>
+      <li>Distances are scaled: the phone stands in for a probe that works at micrometres.</li>
+    </ul>
+    <p class="fine">Hamlyn Winter School 2026, Group 3: Hela Hałas, Micol Bracco, Leon Kehler, Gijs Luijten. <a href="https://glarki.github.io/HistoSurg/">Microscope demo</a> · <a href="https://github.com/GLARKI/HistoSurgAR">Source</a></p>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
