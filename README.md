@@ -18,6 +18,8 @@ A brain floats in front of you and your phone is the pCLE probe. Phone companion
    that appears is the margin pCLE found.
 5. **5-ALA** switches to fluorescence: the glow covers less than the tumour does.
 
+The round-arrow button at the top puts the brain back in front of you if it started in a bad spot.
+
 The menu has a contact-only model for comparison (it calls blurred tumour "healthy" and is sure of it),
 the ground truth, an auto demo, and a reset.
 

@@ -808,18 +808,28 @@ addEventListener('keydown', (e) => {
   else if (k === 't') setTruth(!S.truth);
   else if (k === 'm') setModel(S.model === 'aware' ? 'naive' : 'aware');
   else if (k === 'c') clearMap();
+  else if (k === 'r') resetBrain();
   else if (k === 'arrowleft') O.yaw += 0.06; else if (k === 'arrowright') O.yaw -= 0.06;
   else if (k === 'arrowup') O.pitch = clamp(O.pitch + 0.05, -1.45, 1.45); else if (k === 'arrowdown') O.pitch = clamp(O.pitch - 0.05, -1.45, 1.45);
 });
 addEventListener('keyup', (e) => { if (e.key === ' ') setHold(false); });
 
+// put the brain back in front of the phone: a new spot in the room (WebXR) or a fresh view (other modes)
+function resetBrain() {
+  if (S.state !== 'run') return;
+  stopDemo();
+  if (S.mode === 'xr') { S.xrPlaced = false; toast('Brain moved here', 'It now sits where the beam points', 'good', 2200); }
+  else { faceLesion(0.25, 0.05); O.dfar = 0.56; O.approach = 0; S.spawn = 0.55; toast('View reset', 'The brain is back in front of you', 'good', 2200); }
+  buzz(20);
+}
+$('#btn-reset').addEventListener('click', resetBrain);
 $('#btn-fl').addEventListener('click', () => setFl(!S.fl));
 $('#btn-menu').addEventListener('click', () => { $('#sheet').hidden = false; });
 $('#sheet').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) { if (e.target.id === 'sheet') $('#sheet').hidden = true; return; }
   const act = b.dataset.act;
-  if (act === 'recentre') { stopDemo(); if (S.mode === 'xr') S.xrPlaced = false; else { faceLesion(0.25, 0.05); O.dfar = 0.56; } }
+  if (act === 'recentre') resetBrain();
   else if (act === 'clear') clearMap();
   else if (act === 'model') { setModel(S.model === 'aware' ? 'naive' : 'aware'); return; }
   else if (act === 'truth') { setTruth(!S.truth); }
@@ -889,5 +899,5 @@ async function boot() {
   if (qs.has('demo')) { await start('3d'); await sleep(600); startDemo(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.HSAR = { S, O, R, M, G: () => G, pins, start, leave, startDemo, stopDemo, setFl, setModel, setTruth, clearMap, setAim, at, setHold, relayout, camera, brain, renderer };
+window.HSAR = { resetBrain, S, O, R, M, G: () => G, pins, start, leave, startDemo, stopDemo, setFl, setModel, setTruth, clearMap, setAim, at, setHold, relayout, camera, brain, renderer };
 boot().catch((e) => { console.error(e); $('#btn-start').textContent = 'Could not load'; $('#mode-note').textContent = String(e.message || e); });

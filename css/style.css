@@ -205,3 +205,4 @@ dialog form { margin-top: 14px; text-align: right; }
 /* roomy screens (tablet, laptop preview) */
 @media (min-height: 560px) { body[data-layout="land"] #panel { align-content: start; gap: 18px 12px; padding: 16px; --pc: clamp(120px, 24vh, 170px); } body[data-layout="land"] #trigger { margin-top: 6px; min-height: 56px; } }
 body[data-layout="port"] #toast { top: calc(var(--st) + 92px); }
+@media (max-width: 920px) { body[data-layout="land"] .brand b { display: none; } body[data-layout="land"] .brand { padding-right: 7px; } }
